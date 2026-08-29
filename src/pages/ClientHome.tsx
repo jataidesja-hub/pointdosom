@@ -3,14 +3,13 @@ import { useStore } from "@/store/StoreContext";
 import { CartItem } from "@/types";
 import { calculateDistance, formatCurrency, optimizeImageUrl } from "@/lib/utils";
 import {
-  Search, MapPin, Tag, ShoppingCart, X, Phone, Palette,
+  Search, MapPin, Tag, ShoppingCart, X, Phone,
   Facebook, Instagram, Minus, Plus, Trash2, Send, Megaphone, Navigation,
   Download, Smartphone, ClipboardList, ExternalLink
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { MapPicker } from "@/components/MapPicker";
-import { CaixaConfiguradorModal } from "@/components/CaixaConfiguradorModal";
 
 
 const APP_VERSION = "PWA-1.0.2";
@@ -120,7 +119,6 @@ export default function ClientHome() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [configuradorOpen, setConfiguradorOpen] = useState(false);
 
   const [viewingProduct, setViewingProduct] = useState<typeof products[0] | null>(null);
   const [orderSent, setOrderSent] = useState(false);
@@ -442,19 +440,8 @@ export default function ClientHome() {
               </div>
             </section>
 
-            {/* Botão Configurador de Cores */}
-            <div className="px-4 pt-3 pb-1">
-              <button
-                onClick={() => setConfiguradorOpen(true)}
-                className="w-full h-12 rounded-2xl border-2 flex items-center justify-center gap-3 font-black uppercase text-sm tracking-widest transition-all active:scale-95 hover:opacity-80"
-                style={{ borderColor: config.primaryColor, color: config.primaryColor }}
-              >
-                <Palette className="w-5 h-5" />
-                🎨 Escolha as cores da sua caixa
-              </button>
-            </div>
-
             <section className="sticky top-16 z-40 bg-zinc-50/80 dark:bg-zinc-950/80 backdrop-blur-xl py-4 border-b border-zinc-200 flex gap-3 px-4 overflow-x-auto hide-scrollbar">
+
               {allCategories.map(cat => (
                 <button key={cat} onClick={() => setActiveCategory(cat)}
                   className={`h-10 px-6 rounded-full font-bold uppercase text-[10px] tracking-widest border transition-all whitespace-nowrap flex-shrink-0 flex items-center justify-center ${activeCategory === cat ? 'text-white border-transparent shadow-lg' : 'bg-white text-zinc-500'}`}
@@ -718,9 +705,6 @@ export default function ClientHome() {
           <Instagram className="w-7 h-7 pointer-events-none" />
         </a>
       )}
-
-      {/* CONFIGURADOR DE CORES */}
-      {configuradorOpen && <CaixaConfiguradorModal onClose={() => setConfiguradorOpen(false)} />}
     </>
   );
 }

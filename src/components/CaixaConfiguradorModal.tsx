@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { X, Palette, Send, RotateCcw } from 'lucide-react';
 import { useStore } from '@/store/StoreContext';
 
@@ -31,10 +31,11 @@ function CaixaSVG({
   selectedPart: ColorKey;
   onSelectPart: (p: ColorKey) => void;
 }) {
-  const sel = (p: ColorKey): React.CSSProperties =>
+  const sel = (p: ColorKey) =>
     selectedPart === p
-      ? { filter: 'drop-shadow(0 0 8px rgba(59,130,246,0.9))', cursor: 'pointer' }
-      : { cursor: 'pointer' };
+      ? { filter: 'drop-shadow(0 0 8px rgba(59,130,246,0.9))', cursor: 'pointer' as const }
+      : { cursor: 'pointer' as const };
+
 
   return (
     <svg viewBox="0 0 700 340" xmlns="http://www.w3.org/2000/svg" className="w-full select-none">

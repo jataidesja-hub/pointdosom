@@ -52,7 +52,7 @@ function CaixaPreview({
       {/* Overlay SVG — mix-blend-mode: color tinge a foto mantendo textura */}
       <svg
         className="absolute inset-0 w-full h-full"
-        viewBox="0 0 840 407"
+        viewBox="0 0 815 414"
         preserveAspectRatio="xMidYMid slice"
       >
         {/* Espuma painel esquerdo (evenodd: rect minus circulo do woofer) */}

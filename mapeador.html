@@ -1,0 +1,54 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Mapeador de Coordenadas</title>
+    <style>
+        body { background: #222; color: #fff; font-family: sans-serif; text-align: center; }
+        .container { position: relative; display: inline-block; margin-top: 20px; }
+        img { display: block; border: 1px solid #555; }
+        #coords { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.8); padding: 10px; border-radius: 5px; font-family: monospace; font-size: 16px; text-align: left; }
+    </style>
+</head>
+<body>
+    <div id="coords">X: 0<br>Y: 0<br><br>Raio estimado (arraste): 0</div>
+    <div class="container">
+        <img src="public/caixa-premium.png" id="img">
+        <svg id="overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">
+            <circle id="preview" cx="0" cy="0" r="0" stroke="red" stroke-width="2" fill="none"/>
+        </svg>
+    </div>
+    <script>
+        const img = document.getElementById('img');
+        const coords = document.getElementById('coords');
+        const preview = document.getElementById('preview');
+        let startX = 0, startY = 0, isDragging = false;
+
+        img.addEventListener('mousemove', (e) => {
+            const rect = img.getBoundingClientRect();
+            const x = Math.round(e.clientX - rect.left);
+            const y = Math.round(e.clientY - rect.top);
+            
+            if (isDragging) {
+                const r = Math.round(Math.sqrt(Math.pow(x - startX, 2) + Math.pow(y - startY, 2)));
+                coords.innerHTML = \Centro X: \<br>Centro Y: \<br><br>Raio: \\;
+                preview.setAttribute('cx', startX);
+                preview.setAttribute('cy', startY);
+                preview.setAttribute('r', r);
+            } else {
+                coords.innerHTML = \X: \<br>Y: \<br><br>Clique e arraste para medir círculos (raio)\;
+            }
+        });
+
+        img.addEventListener('mousedown', (e) => {
+            const rect = img.getBoundingClientRect();
+            startX = Math.round(e.clientX - rect.left);
+            startY = Math.round(e.clientY - rect.top);
+            isDragging = true;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+    </script>
+</body>
+</html>

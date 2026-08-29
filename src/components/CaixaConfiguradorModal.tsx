@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { X, Palette, Send, RotateCcw } from 'lucide-react';
 import { useStore } from '@/store/StoreContext';
 
-type ColorKey = 'frame' | 'corpo' | 'espuma' | 'gradeWoofer' | 'coneWoofer' | 'tweeterArea';
+type ColorKey = 'frame' | 'espuma' | 'gradeWoofer' | 'coneWoofer' | 'tweeterArea';
 
 const DEFAULT_COLORS: Record<ColorKey, string> = {
   frame:       '#b0b0b0',
-  corpo:       '#111111',
   espuma:      '#FFE000',
   gradeWoofer: '#e8e8e8',
   coneWoofer:  '#1a1a1a',
@@ -14,15 +13,16 @@ const DEFAULT_COLORS: Record<ColorKey, string> = {
 };
 
 const PARTS: { id: ColorKey; label: string; desc: string }[] = [
-  { id: 'frame',       label: 'Estrutura / Frame',  desc: 'Bordas e estrutura externa'   },
-  { id: 'corpo',       label: 'Corpo da Caixa',      desc: 'Painel interno de fundo'      },
-  { id: 'espuma',      label: 'Espuma Angular',      desc: 'Pecas decorativas coloridas'  },
-  { id: 'gradeWoofer', label: 'Grade do Woofer',     desc: 'Anel externo do alto-falante' },
-  { id: 'coneWoofer',  label: 'Cone do Woofer',      desc: 'Membrana do subwoofer'        },
-  { id: 'tweeterArea', label: 'Tweeter / Mid',       desc: 'Componentes de agudo'         },
+  { id: 'frame',       label: 'Estrutura / Frame',  desc: 'Bordas externas'             },
+  { id: 'espuma',      label: 'Espuma Angular',      desc: 'Pecas decorativas coloridas' },
+  { id: 'gradeWoofer', label: 'Grade do Woofer',     desc: 'Anel do alto-falante'        },
+  { id: 'coneWoofer',  label: 'Cone do Woofer',      desc: 'Membrana do subwoofer'       },
+  { id: 'tweeterArea', label: 'Tweeter / Mid',       desc: 'Corneta e tweeter'           },
 ];
 
-function CaixaSVG({
+
+
+function CaixaPreview({
   colors,
   selectedPart,
   onSelectPart,
@@ -31,96 +31,140 @@ function CaixaSVG({
   selectedPart: ColorKey;
   onSelectPart: (p: ColorKey) => void;
 }) {
-  const sel = (p: ColorKey) =>
-    selectedPart === p
-      ? { filter: 'drop-shadow(0 0 8px rgba(59,130,246,0.9))', cursor: 'pointer' as const }
-      : { cursor: 'pointer' as const };
-
+  const bl = (extra?: object) => ({
+    mixBlendMode: 'color' as const,
+    cursor: 'pointer' as const,
+    ...(extra || {}),
+  });
 
   return (
-    <svg viewBox="0 0 700 340" xmlns="http://www.w3.org/2000/svg" className="w-full select-none">
-      {/* OUTER FRAME */}
-      <rect x="0" y="0" width="700" height="340" rx="8"
-        fill={colors.frame} onClick={() => onSelectPart('frame')} style={sel('frame')} />
-
-      {/* LEFT PANEL - WOOFER */}
-      <rect x="8" y="8" width="326" height="324"
-        fill={colors.corpo} onClick={() => onSelectPart('corpo')} style={sel('corpo')} />
-
-      {/* Foam - evenodd: preenche tudo entre o retangulo e o circulo do woofer */}
-      <path
-        fillRule="evenodd"
-        d="M8,8 H334 V332 H8 Z M171,170 m-124,0 a124,124 0 1,0 248,0 a124,124 0 1,0 -248,0"
-        fill={colors.espuma}
-        onClick={() => onSelectPart('espuma')}
-        style={sel('espuma')}
+    <div
+      className="relative rounded-xl overflow-hidden select-none"
+      style={{ isolation: 'isolate' }}
+    >
+      <img
+        src="/caixa-premium.png"
+        className="w-full block"
+        alt="Caixa Acustica Premium"
+        draggable={false}
       />
 
-      {/* Woofer - anel externo (grade) */}
-      <circle cx="171" cy="170" r="124" fill={colors.gradeWoofer}
-        onClick={() => onSelectPart('gradeWoofer')} style={sel('gradeWoofer')} />
-      {/* Surround / aranha */}
-      <circle cx="171" cy="170" r="109" fill={colors.corpo} className="pointer-events-none" />
-      {/* Cone */}
-      <circle cx="171" cy="170" r="80" fill={colors.coneWoofer}
-        onClick={() => onSelectPart('coneWoofer')} style={sel('coneWoofer')} />
-      <circle cx="171" cy="170" r="66" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="3" className="pointer-events-none" />
-      <circle cx="171" cy="170" r="50" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="3" className="pointer-events-none" />
-      <circle cx="171" cy="170" r="28" fill="#252525" className="pointer-events-none" />
-      <circle cx="171" cy="170" r="14" fill="#333"    className="pointer-events-none" />
-      <circle cx="171" cy="170" r="5"  fill="#555"    className="pointer-events-none" />
-      <circle cx="171" cy="152" r="4"  fill="red" opacity="0.75" className="pointer-events-none" />
+      {/* Overlay SVG — mix-blend-mode: color tinge a foto mantendo textura */}
+      <svg
+        className="absolute inset-0 w-full h-full"
+        viewBox="0 0 840 407"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        {/* Espuma painel esquerdo (evenodd: rect minus circulo do woofer) */}
+        <path
+          fillRule="evenodd"
+          d="M6,6 H417 V401 H6 Z M209,203 m-143,0 a143,143 0 1,0 286,0 a143,143 0 1,0 -286,0"
+          fill={colors.espuma}
+          onClick={() => onSelectPart('espuma')}
+          style={bl({ opacity: 0.88 })}
+        />
 
-      {/* DIVISORIA CENTRAL */}
-      <rect x="336" y="8" width="12" height="324" fill="#555" className="pointer-events-none" />
+        {/* Espuma painel direito (evenodd: rect minus componentes) */}
+        <path
+          fillRule="evenodd"
+          d={
+            'M423,6 H834 V401 H423 Z ' +
+            'M568,108 m-68,0 a68,68 0 1,0 136,0 a68,68 0 1,0 -136,0 ' +
+            'M568,215 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0 ' +
+            'M670,289 m-50,0 a50,50 0 1,0 100,0 a50,50 0 1,0 -100,0 ' +
+            'M423,168 H507 V232 H423 Z'
+          }
+          fill={colors.espuma}
+          onClick={() => onSelectPart('espuma')}
+          style={bl({ opacity: 0.88 })}
+        />
 
-      {/* RIGHT PANEL - TWEETER / MID */}
-      <rect x="350" y="8" width="342" height="324"
-        fill={colors.corpo} onClick={() => onSelectPart('corpo')} style={sel('corpo')} />
+        {/* Frame externo */}
+        <rect
+          x="2" y="2" width="836" height="403" rx="5"
+          fill="none"
+          stroke={colors.frame}
+          strokeWidth="18"
+          onClick={() => onSelectPart('frame')}
+          style={bl()}
+        />
 
-      {/* Foam direito - evenodd ao redor dos componentes */}
-      <path
-        fillRule="evenodd"
-        d={[
-          'M350,8 H692 V332 H350 Z',
-          'M500,102 m-65,0 a65,65 0 1,0 130,0 a65,65 0 1,0 -130,0',
-          'M500,208 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0',
-          'M598,272 m-50,0 a50,50 0 1,0 100,0 a50,50 0 1,0 -100,0',
-        ].join(' ')}
-        fill={colors.espuma}
-        onClick={() => onSelectPart('espuma')}
-        style={sel('espuma')}
-      />
+        {/* Grade (anel externo do woofer) */}
+        <circle
+          cx="209" cy="203" r="143"
+          fill="none"
+          stroke={colors.gradeWoofer}
+          strokeWidth="22"
+          onClick={() => onSelectPart('gradeWoofer')}
+          style={bl()}
+        />
 
-      {/* Modulo Triton */}
-      <rect x="354" y="178" width="86" height="54" rx="5" fill="#0e0e0e" className="pointer-events-none" />
-      <rect x="360" y="184" width="74" height="42" rx="3" fill="#080808" className="pointer-events-none" />
-      <text x="397" y="209" textAnchor="middle" fill="#333" fontSize="7"
-        fontFamily="monospace" fontWeight="bold" className="pointer-events-none">TRITON</text>
+        {/* Cone do woofer */}
+        <circle
+          cx="209" cy="203" r="96"
+          fill={colors.coneWoofer}
+          onClick={() => onSelectPart('coneWoofer')}
+          style={bl({ opacity: 0.72 })}
+        />
 
-      {/* Tweeter grande */}
-      <circle cx="500" cy="102" r="65" fill={colors.tweeterArea}
-        onClick={() => onSelectPart('tweeterArea')} style={sel('tweeterArea')} />
-      <circle cx="500" cy="89"  r="47" fill="#d8d8d8" className="pointer-events-none" />
-      <circle cx="500" cy="77"  r="31" fill="#c0c0c0" className="pointer-events-none" />
-      <circle cx="500" cy="67"  r="18" fill="#a8a8a8" className="pointer-events-none" />
-      <circle cx="500" cy="59"  r="9"  fill="#888"    className="pointer-events-none" />
-      <circle cx="500" cy="53"  r="4"  fill="#666"    className="pointer-events-none" />
+        {/* Tweeter grande (corneta) */}
+        <circle
+          cx="568" cy="108" r="68"
+          fill={colors.tweeterArea}
+          onClick={() => onSelectPart('tweeterArea')}
+          style={bl({ opacity: 0.6 })}
+        />
 
-      {/* Driver de medio */}
-      <circle cx="500" cy="208" r="26" fill="#333" className="pointer-events-none" />
-      <circle cx="500" cy="208" r="17" fill="#222" className="pointer-events-none" />
-      <circle cx="500" cy="208" r="8"  fill="#444" className="pointer-events-none" />
+        {/* Tweeter pequeno */}
+        <circle
+          cx="670" cy="289" r="50"
+          fill={colors.tweeterArea}
+          onClick={() => onSelectPart('tweeterArea')}
+          style={bl({ opacity: 0.6 })}
+        />
 
-      {/* Tweeter pequeno */}
-      <circle cx="598" cy="272" r="50" fill={colors.tweeterArea}
-        onClick={() => onSelectPart('tweeterArea')} style={sel('tweeterArea')} />
-      <circle cx="598" cy="272" r="36" fill="#c8c8c8" className="pointer-events-none" />
-      <circle cx="598" cy="272" r="22" fill="#aaa"    className="pointer-events-none" />
-      <circle cx="598" cy="272" r="10" fill="#888"    className="pointer-events-none" />
-    </svg>
+        {/* Highlight da parte selecionada (ring azul) */}
+        {selectedPart === 'espuma' && (
+          <path
+            fillRule="evenodd"
+            d="M6,6 H834 V401 H6 Z M209,203 m-143,0 a143,143 0 1,0 286,0 a143,143 0 1,0 -286,0"
+            fill="none"
+            stroke="#3b82f6"
+            strokeWidth="3"
+            className="pointer-events-none"
+            style={{ opacity: 0.7 }}
+          />
+        )}
+        {selectedPart === 'frame' && (
+          <rect x="2" y="2" width="836" height="403" rx="5"
+            fill="none" stroke="#3b82f6" strokeWidth="5"
+            className="pointer-events-none" />
+        )}
+        {selectedPart === 'gradeWoofer' && (
+          <circle cx="209" cy="203" r="143"
+            fill="none" stroke="#3b82f6" strokeWidth="5"
+            className="pointer-events-none" />
+        )}
+        {selectedPart === 'coneWoofer' && (
+          <circle cx="209" cy="203" r="96"
+            fill="none" stroke="#3b82f6" strokeWidth="4"
+            className="pointer-events-none" />
+        )}
+        {selectedPart === 'tweeterArea' && (
+          <>
+            <circle cx="568" cy="108" r="68"
+              fill="none" stroke="#3b82f6" strokeWidth="4"
+              className="pointer-events-none" />
+            <circle cx="670" cy="289" r="50"
+              fill="none" stroke="#3b82f6" strokeWidth="4"
+              className="pointer-events-none" />
+          </>
+        )}
+      </svg>
+    </div>
   );
 }
+
 
 export function CaixaConfiguradorModal({ onClose }: { onClose: () => void }) {
   const { config } = useStore();
@@ -176,10 +220,11 @@ export function CaixaConfiguradorModal({ onClose }: { onClose: () => void }) {
           {/* Preview SVG */}
           <div className="flex-1 min-w-0">
             <div className="bg-zinc-950 rounded-2xl p-4 shadow-inner">
-              <CaixaSVG colors={colors} selectedPart={selectedPart} onSelectPart={setSelectedPart} />
+              <CaixaPreview colors={colors} selectedPart={selectedPart} onSelectPart={setSelectedPart} />
             </div>
             <p className="text-[10px] text-zinc-400 text-center mt-2 font-bold uppercase tracking-widest">
-              Preview em tempo real · Clique nas partes para colorir
+              Clique nas partes da foto para colorir
+
             </p>
           </div>
 

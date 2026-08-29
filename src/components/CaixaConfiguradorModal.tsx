@@ -131,15 +131,16 @@ export function CaixaConfiguradorModal({ onClose }: { onClose: () => void }) {
     setColors(prev => ({ ...prev, [p]: v }));
 
   const handleWhatsApp = () => {
-    const lines = PARTS.map(p => • : ).join('\n');
-    const msg =
-      🎨 *PERSONALIZACAO DE CAIXA ACUSTICA*\n\n +
-      *Modelo:* Caixa Premium\n\n +
-      *Cores escolhidas:*\n\n\n +
-      Gostaria de solicitar orcamento para esta configuracao!;
+    const lines = PARTS.map(p => '- ' + p.label + ': ' + colors[p.id]).join('\n');
+    const msg = '\uD83C\uDFA8 *PERSONALIZACAO DE CAIXA ACUSTICA*\n\n'
+      + '*Modelo:* Caixa Premium\n\n'
+      + '*Cores escolhidas:*\n' + lines + '\n\n'
+      + 'Gostaria de solicitar orcamento para esta configuracao!';
     let wa = config.whatsapp?.replace(/\D/g, '') || '';
+
     if (wa.length <= 11) wa = '55' + wa;
-    window.open(https://wa.me/?text=, '_blank');
+    window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(msg), '_blank');
+
   };
 
   return (
@@ -190,7 +191,12 @@ export function CaixaConfiguradorModal({ onClose }: { onClose: () => void }) {
               <button
                 key={part.id}
                 onClick={() => setSelectedPart(part.id)}
-                className={w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left }
+                className={
+                  'w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left ' +
+                  (selectedPart === part.id
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-zinc-100 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-600')
+                }
               >
                 <div className="w-8 h-8 rounded-lg border-2 border-white/50 shadow shrink-0"
                   style={{ backgroundColor: colors[part.id] }} />
@@ -200,6 +206,7 @@ export function CaixaConfiguradorModal({ onClose }: { onClose: () => void }) {
                 </div>
               </button>
             ))}
+
 
             {/* Color picker ativo */}
             <div className="p-4 bg-zinc-50 dark:bg-zinc-800/60 rounded-2xl border border-zinc-100 dark:border-zinc-700 mt-2">

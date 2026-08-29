@@ -506,6 +506,11 @@ export default function ClientHome() {
             <h3 className="font-black italic text-xl mb-4" style={{ color: config.primaryColor }}>{config.name}</h3>
             <p className="text-xs text-zinc-500 italic mb-6">{config.slogan}</p>
             <div className="text-[10px] text-zinc-400 font-bold uppercase tracking-[0.2em]">{APP_VERSION}</div>
+            <div className="mt-6 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+              <p className="text-[10px] text-zinc-400 uppercase tracking-[0.15em] font-bold">Developed by</p>
+              <p className="text-xs font-black uppercase tracking-widest text-zinc-500 mt-0.5">J.A SOFTWARE</p>
+              <a href="tel:74981165246" className="text-[10px] text-zinc-400 font-bold mt-1 block hover:text-zinc-600 transition-colors">(74) 98116-5246</a>
+            </div>
           </footer>
 
           {cartCount > 0 && (

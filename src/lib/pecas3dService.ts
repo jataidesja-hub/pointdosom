@@ -256,12 +256,28 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
+async function uploadImageToCloudinary(file: File): Promise<string | null> {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', 'ml_default');
+    const res = await fetch('https://api.cloudinary.com/v1_1/daffg0p8g/image/upload', {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data.secure_url as string) || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function uploadAssetPeca3D(
   file: File,
   pasta: 'fotos' | 'manuais'
-): Promise<string> {
+): Promise<string | null> {
   if (!isSupabaseConfigured()) {
-    // Em modo local sem Supabase, salva imagem como DataURL (evita salvar PDF gigante no localStorage)
     if (file.type.startsWith('image/') && file.size < 2_500_000) {
       return fileToDataUrl(file);
     }
@@ -280,11 +296,14 @@ export async function uploadAssetPeca3D(
     });
 
   if (error) {
-    console.warn('[pecas-3d-assets] Erro no upload Supabase Storage, usando fallback:', error.message);
-    if (file.type.startsWith('image/') && file.size < 2_500_000) {
-      return fileToDataUrl(file);
+    console.warn('[pecas-3d-assets] Bucket indisponível ou erro no Storage, usando fallback:', error.message);
+    if (file.type.startsWith('image/')) {
+      const cloudUrl = await uploadImageToCloudinary(file);
+      if (cloudUrl) return cloudUrl;
+      if (file.size < 2_500_000) return fileToDataUrl(file);
     }
-    throw error;
+    // Não bloqueia o salvamento da peça caso o bucket ainda não tenha sido criado no Supabase
+    return null;
   }
 
   const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(safeName);

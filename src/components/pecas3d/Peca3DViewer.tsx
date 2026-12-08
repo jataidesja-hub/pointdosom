@@ -699,7 +699,7 @@ export function Peca3DViewer({
       const uvAttr = coneGeo.attributes.uv;
       const uvSpan = coneTopR * 2.08;
       for (let i = 0; i < posAttr.count; i++) {
-        uvAttr.setXY(i, posAttr.getX(i) / uvSpan + 0.5, posAttr.getZ(i) / uvSpan + 0.5);
+        uvAttr.setXY(i, posAttr.getX(i) / uvSpan + 0.5, 0.5 - posAttr.getZ(i) / uvSpan);
       }
 
       const coneMesh = new THREE.Mesh(
@@ -720,7 +720,7 @@ export function Peca3DViewer({
       const capPos = capGeo.attributes.position;
       const capUv = capGeo.attributes.uv;
       for (let i = 0; i < capPos.count; i++) {
-        capUv.setXY(i, capPos.getX(i) / uvSpan + 0.5, capPos.getZ(i) / uvSpan + 0.5);
+        capUv.setXY(i, capPos.getX(i) / uvSpan + 0.5, 0.5 - capPos.getZ(i) / uvSpan);
       }
 
       const dustCap = new THREE.Mesh(

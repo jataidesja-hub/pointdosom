@@ -168,29 +168,48 @@ async function callGemini(apiKey: string, body: IncomingBody) {
     });
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: {
-        temperature: 0.15,
-        responseMimeType: 'application/json',
-        responseSchema: GEMINI_RESPONSE_SCHEMA,
-      },
-    }),
-  });
+  const candidateModels = [
+    process.env.GEMINI_MODEL,
+    'gemini-3.5-flash-lite',
+    'gemini-3-flash',
+    'gemini-2.5-flash',
+  ].filter(Boolean) as string[];
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini API (${res.status}): ${errText.slice(0, 300)}`);
+  let lastError = 'Nenhum modelo Gemini disponível.';
+
+  for (const model of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: 0.15,
+          responseMimeType: 'application/json',
+          responseSchema: GEMINI_RESPONSE_SCHEMA,
+        },
+      }),
+    });
+
+    if (res.status === 404) {
+      const errText = await res.text();
+      lastError = `Gemini API (${model} - 404): ${errText.slice(0, 260)}`;
+      continue;
+    }
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Gemini API (${model} - ${res.status}): ${errText.slice(0, 300)}`);
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) throw new Error(`Gemini (${model}) não retornou conteúdo JSON.`);
+    return { model, extracted: JSON.parse(rawText) };
   }
 
-  const data = await res.json();
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) throw new Error('Gemini não retornou conteúdo JSON.');
-  return JSON.parse(rawText);
+  throw new Error(lastError);
 }
 
 async function callOpenAI(apiKey: string, body: IncomingBody) {
@@ -393,12 +412,17 @@ export default async function handler(req: any, res: any) {
       });
     }
 
-    const extracted = geminiKey
-      ? await callGemini(geminiKey, body)
-      : await callOpenAI(openaiKey as string, body);
+    if (geminiKey) {
+      const { model, extracted } = await callGemini(geminiKey, body);
+      return res.status(200).json({
+        provider: model,
+        data: extracted,
+      });
+    }
 
+    const extracted = await callOpenAI(openaiKey as string, body);
     return res.status(200).json({
-      provider: geminiKey ? 'gemini-2.5-flash' : 'gpt-4o',
+      provider: 'gpt-4o',
       data: extracted,
     });
   } catch (err: any) {

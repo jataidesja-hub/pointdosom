@@ -171,42 +171,58 @@ async function callGemini(apiKey: string, body: IncomingBody) {
   const candidateModels = [
     process.env.GEMINI_MODEL,
     'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
     'gemini-3-flash',
+    'gemini-2.5-flash-lite',
     'gemini-2.5-flash',
   ].filter(Boolean) as string[];
 
-  let lastError = 'Nenhum modelo Gemini disponível.';
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let lastError = 'Nenhum modelo Gemini disponível no momento.';
 
   for (const model of candidateModels) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.15,
-          responseMimeType: 'application/json',
-          responseSchema: GEMINI_RESPONSE_SCHEMA,
-        },
-      }),
-    });
 
-    if (res.status === 404) {
-      const errText = await res.text();
-      lastError = `Gemini API (${model} - 404): ${errText.slice(0, 260)}`;
-      continue;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            temperature: 0.15,
+            responseMimeType: 'application/json',
+            responseSchema: GEMINI_RESPONSE_SCHEMA,
+          },
+        }),
+      });
+
+      if (res.status === 404) {
+        const errText = await res.text();
+        lastError = `Gemini API (${model} - 404): ${errText.slice(0, 220)}`;
+        break; // modelo indisponível para a conta -> tenta o próximo modelo
+      }
+
+      if (res.status === 503 || res.status === 429) {
+        const errText = await res.text();
+        lastError = `Gemini API (${model} - ${res.status}): ${errText.slice(0, 220)}`;
+        if (attempt === 0) {
+          await sleep(1200);
+          continue; // retry rápido no mesmo modelo
+        }
+        break; // tenta o próximo modelo da lista
+      }
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Gemini API (${model} - ${res.status}): ${errText.slice(0, 300)}`);
+      }
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error(`Gemini (${model}) não retornou conteúdo JSON.`);
+      return { model, extracted: JSON.parse(rawText) };
     }
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Gemini API (${model} - ${res.status}): ${errText.slice(0, 300)}`);
-    }
-
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) throw new Error(`Gemini (${model}) não retornou conteúdo JSON.`);
-    return { model, extracted: JSON.parse(rawText) };
   }
 
   throw new Error(lastError);
